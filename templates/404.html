@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="card error-card">
+    <span class="error-code">404</span>
+    <span class="empty-icon" aria-hidden="true">
+        <svg class="icon" viewBox="0 0 24 24">
+            <circle cx="11" cy="11" r="8"></circle>
+            <path d="m21 21-4.3-4.3"></path>
+        </svg>
+    </span>
+    <h2>Page not found</h2>
+    <p>The page you requested does not exist or belongs to an upcoming phase of StockWise.</p>
+    <a href="{{ url_for('dashboard') }}" class="btn btn-primary">
+        <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="m12 19-7-7 7-7"></path>
+            <path d="M19 12H5"></path>
+        </svg>
+        <span>Back to Dashboard</span>
+    </a>
+</section>
+{% endblock %}

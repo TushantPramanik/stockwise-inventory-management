@@ -1,0 +1,185 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="page-hero">
+    <div class="hero-copy">
+        <h2 class="hero-title">Stock Alerts</h2>
+        <p class="hero-subtitle">
+            Automatic monitoring for out-of-stock products (0 units) and low-stock products (1&ndash;{{ low_stock_limit }} units).
+        </p>
+    </div>
+
+    <div class="hero-actions">
+        <a href="{{ url_for('update_stock_page') }}" class="btn btn-primary">
+            <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m16 3 4 4-4 4"></path>
+                <path d="M20 7H4"></path>
+                <path d="m8 21-4-4 4-4"></path>
+                <path d="M4 17h16"></path>
+            </svg>
+            <span>Update Stock</span>
+        </a>
+    </div>
+</section>
+
+<section class="alert-summary-grid" aria-label="Alert summary">
+    <article class="card stat-card">
+        <div class="stat-header">
+            <span class="stat-label">Out of Stock</span>
+            <span class="stat-icon icon-red" aria-hidden="true">
+                <svg class="icon" viewBox="0 0 24 24">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <path d="m15 9-6 6"></path>
+                    <path d="m9 9 6 6"></path>
+                </svg>
+            </span>
+        </div>
+        <p class="stat-value">{{ out_of_stock_products|length }}</p>
+        <p class="stat-meta">Urgent restock needed (0 units)</p>
+    </article>
+
+    <article class="card stat-card">
+        <div class="stat-header">
+            <span class="stat-label">Low Stock</span>
+            <span class="stat-icon icon-amber" aria-hidden="true">
+                <svg class="icon" viewBox="0 0 24 24">
+                    <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"></path>
+                    <path d="M12 9v4"></path>
+                    <path d="M12 17h.01"></path>
+                </svg>
+            </span>
+        </div>
+        <p class="stat-value">{{ low_stock_products|length }}</p>
+        <p class="stat-meta">Between 1 and {{ low_stock_limit }} units left</p>
+    </article>
+
+    <article class="card stat-card">
+        <div class="stat-header">
+            <span class="stat-label">Alert Threshold</span>
+            <span class="stat-icon icon-blue" aria-hidden="true">
+                <svg class="icon" viewBox="0 0 24 24">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"></path>
+                </svg>
+            </span>
+        </div>
+        <p class="stat-value">&le; {{ low_stock_limit }}</p>
+        <p class="stat-meta">Configured via LOW_STOCK_LIMIT</p>
+    </article>
+</section>
+
+{% if not out_of_stock_products and not low_stock_products %}
+    <section class="card panel">
+        <div class="empty-state empty-state-lg">
+            <span class="empty-icon empty-icon-ok" aria-hidden="true">
+                <svg class="icon" viewBox="0 0 24 24">
+                    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                    <path d="m9 11 3 3L22 4"></path>
+                </svg>
+            </span>
+            <h4>All clear &mdash; no active stock alerts</h4>
+            <p>
+                {% if total_inventory_count == 0 %}
+                    Your inventory is currently empty. Add products to enable automatic low-stock and out-of-stock alerts.
+                {% else %}
+                    Every product in your inventory has more than {{ low_stock_limit }} units available.
+                {% endif %}
+            </p>
+            {% if total_inventory_count == 0 %}
+                <a href="{{ url_for('add_product_page') }}" class="btn btn-primary">Add Product</a>
+            {% else %}
+                <a href="{{ url_for('inventory_page') }}" class="btn btn-secondary">View Inventory</a>
+            {% endif %}
+        </div>
+    </section>
+{% else %}
+    <section class="card panel">
+        <div class="panel-header">
+            <div>
+                <h3 class="panel-title">Out-of-Stock Products</h3>
+                <p class="panel-subtitle">Products with 0 available units requiring immediate restocking</p>
+            </div>
+            <span class="pill {% if out_of_stock_products %}pill-danger{% else %}pill-success{% endif %}">
+                {{ out_of_stock_products|length }} item(s)
+            </span>
+        </div>
+
+        {% if out_of_stock_products %}
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Product ID</th>
+                            <th scope="col">Product Name</th>
+                            <th scope="col" class="text-right">Available Qty</th>
+                            <th scope="col">Stock Status</th>
+                            <th scope="col" class="text-right">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for product in out_of_stock_products %}
+                            <tr>
+                                <td><span class="mono-id">{{ product[0] }}</span></td>
+                                <td><strong class="product-name">{{ product[1] }}</strong></td>
+                                <td class="text-right tabular-nums">{{ product[2] }}</td>
+                                <td><span class="pill pill-danger">{{ get_stock_status(product[2]) }}</span></td>
+                                <td class="text-right">
+                                    <a href="{{ url_for('update_stock_page', product_id=product[0]) }}" class="btn btn-sm btn-primary">
+                                        Restock
+                                    </a>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="inline-empty">No products are currently out of stock.</div>
+        {% endif %}
+    </section>
+
+    <section class="card panel">
+        <div class="panel-header">
+            <div>
+                <h3 class="panel-title">Low-Stock Products</h3>
+                <p class="panel-subtitle">Products with 1 to {{ low_stock_limit }} units remaining</p>
+            </div>
+            <span class="pill {% if low_stock_products %}pill-warning{% else %}pill-success{% endif %}">
+                {{ low_stock_products|length }} item(s)
+            </span>
+        </div>
+
+        {% if low_stock_products %}
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Product ID</th>
+                            <th scope="col">Product Name</th>
+                            <th scope="col" class="text-right">Available Qty</th>
+                            <th scope="col">Stock Status</th>
+                            <th scope="col" class="text-right">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for product in low_stock_products %}
+                            <tr>
+                                <td><span class="mono-id">{{ product[0] }}</span></td>
+                                <td><strong class="product-name">{{ product[1] }}</strong></td>
+                                <td class="text-right tabular-nums">{{ product[2] }}</td>
+                                <td><span class="pill pill-warning">{{ get_stock_status(product[2]) }}</span></td>
+                                <td class="text-right">
+                                    <a href="{{ url_for('update_stock_page', product_id=product[0]) }}" class="btn btn-sm btn-secondary">
+                                        Update Stock
+                                    </a>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="inline-empty">No products are currently in the low-stock range.</div>
+        {% endif %}
+    </section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,198 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="page-hero">
+    <div class="hero-copy">
+        <h2 class="hero-title">Stock History</h2>
+        <p class="hero-subtitle">
+            Complete LIFO stack log showing newest stock updates first. Undo pops the most recent operation.
+        </p>
+    </div>
+
+    <div class="hero-actions">
+        <a href="{{ url_for('update_stock_page') }}" class="btn btn-secondary">
+            <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m16 3 4 4-4 4"></path>
+                <path d="M20 7H4"></path>
+                <path d="m8 21-4-4 4-4"></path>
+                <path d="M4 17h16"></path>
+            </svg>
+            <span>Update Stock</span>
+        </a>
+        {% if undo_target %}
+            <button type="button" class="btn btn-danger js-open-undo">
+                <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M3 7v6h6"></path>
+                    <path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"></path>
+                </svg>
+                <span>Undo Last Update</span>
+            </button>
+        {% else %}
+            <button type="button" class="btn btn-secondary btn-disabled" disabled title="No stock updates in stack to undo">
+                <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M3 7v6h6"></path>
+                    <path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"></path>
+                </svg>
+                <span>Undo Last Update</span>
+            </button>
+        {% endif %}
+    </div>
+</section>
+
+<section class="alert-summary-grid" aria-label="History stack summary">
+    <article class="card stat-card">
+        <div class="stat-header">
+            <span class="stat-label">Stack Size</span>
+            <span class="stat-icon icon-blue" aria-hidden="true">
+                <svg class="icon" viewBox="0 0 24 24">
+                    <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+                    <path d="M3 3v5h5"></path>
+                    <path d="M12 7v5l4 2"></path>
+                </svg>
+            </span>
+        </div>
+        <p class="stat-value">{{ stack_size }}</p>
+        <p class="stat-meta">Operations stored in LIFO stack</p>
+    </article>
+
+    <article class="card stat-card">
+        <div class="stat-header">
+            <span class="stat-label">ADD Operations</span>
+            <span class="stat-icon icon-teal" aria-hidden="true">
+                <svg class="icon" viewBox="0 0 24 24">
+                    <path d="M5 12h14"></path>
+                    <path d="M12 5v14"></path>
+                </svg>
+            </span>
+        </div>
+        <p class="stat-value">{{ add_count }}</p>
+        <p class="stat-meta">Stock additions recorded</p>
+    </article>
+
+    <article class="card stat-card">
+        <div class="stat-header">
+            <span class="stat-label">REMOVE Operations</span>
+            <span class="stat-icon icon-amber" aria-hidden="true">
+                <svg class="icon" viewBox="0 0 24 24">
+                    <path d="M5 12h14"></path>
+                </svg>
+            </span>
+        </div>
+        <p class="stat-value">{{ remove_count }}</p>
+        <p class="stat-meta">Stock removals recorded</p>
+    </article>
+</section>
+
+{% if undo_target %}
+    <section class="card stack-top-banner" aria-label="Next operation to undo">
+        <div class="stack-top-info">
+            <span class="tag tag-top">Top of Stack &middot; Next to Undo</span>
+            <p class="stack-top-text">
+                <strong>{{ undo_target[1] }}</strong>
+                (<span class="mono-id">{{ undo_target[0] }}</span>) &mdash;
+                {% if undo_target[2] == 'ADD' %}
+                    <span class="pill pill-success">ADD +{{ undo_target[3] }}</span>
+                {% else %}
+                    <span class="pill pill-warning">REMOVE &minus;{{ undo_target[3] }}</span>
+                {% endif %}
+            </p>
+        </div>
+        <button type="button" class="btn btn-sm btn-danger js-open-undo">
+            <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M3 7v6h6"></path>
+                <path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"></path>
+            </svg>
+            <span>Undo</span>
+        </button>
+    </section>
+{% endif %}
+
+<section class="card panel">
+    <div class="panel-header">
+        <div>
+            <h3 class="panel-title">Operation Log (LIFO Order)</h3>
+            <p class="panel-subtitle">Newest update appears at the top, matching <code>stockwise.get_history()</code></p>
+        </div>
+        <span class="tag">{{ stack_size }} record(s)</span>
+    </div>
+
+    {% if history_rows %}
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Stack Order</th>
+                        <th scope="col">Product ID</th>
+                        <th scope="col">Product Name</th>
+                        <th scope="col">Operation</th>
+                        <th scope="col" class="text-right">Quantity Changed</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in history_rows %}
+                        <tr class="{% if loop.first %}row-stack-top{% endif %}">
+                            <td>
+                                {% if loop.first %}
+                                    <span class="tag tag-top">Top</span>
+                                {% else %}
+                                    <span class="order-index">#{{ loop.index }}</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <span class="mono-id">{{ row[0] }}</span>
+                            </td>
+                            <td>
+                                <strong class="product-name">{{ row[1] }}</strong>
+                            </td>
+                            <td>
+                                {% if row[2] == 'ADD' %}
+                                    <span class="pill pill-success">
+                                        <svg class="icon icon-xs" viewBox="0 0 24 24" aria-hidden="true">
+                                            <path d="M5 12h14"></path>
+                                            <path d="M12 5v14"></path>
+                                        </svg>
+                                        <span>ADD</span>
+                                    </span>
+                                {% else %}
+                                    <span class="pill pill-warning">
+                                        <svg class="icon icon-xs" viewBox="0 0 24 24" aria-hidden="true">
+                                            <path d="M5 12h14"></path>
+                                        </svg>
+                                        <span>REMOVE</span>
+                                    </span>
+                                {% endif %}
+                            </td>
+                            <td class="text-right tabular-nums">
+                                <span class="{% if row[2] == 'ADD' %}qty-add{% else %}qty-remove{% endif %}">
+                                    {% if row[2] == 'ADD' %}+{% else %}&minus;{% endif %}{{ row[3] }}
+                                </span>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="empty-state empty-state-lg">
+            <span class="empty-icon" aria-hidden="true">
+                <svg class="icon" viewBox="0 0 24 24">
+                    <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+                    <path d="M3 3v5h5"></path>
+                    <path d="M12 7v5l4 2"></path>
+                </svg>
+            </span>
+            <h4>No stock update history yet</h4>
+            <p>Add or remove stock on the Update Stock page to start building your LIFO history stack.</p>
+            <a href="{{ url_for('update_stock_page') }}" class="btn btn-primary">
+                <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="m16 3 4 4-4 4"></path>
+                    <path d="M20 7H4"></path>
+                    <path d="m8 21-4-4 4-4"></path>
+                    <path d="M4 17h16"></path>
+                </svg>
+                <span>Update Stock</span>
+            </a>
+        </div>
+    {% endif %}
+</section>
+{% endblock %}

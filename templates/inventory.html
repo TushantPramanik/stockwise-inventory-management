@@ -1,0 +1,219 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="page-hero">
+    <div class="hero-copy">
+        <h2 class="hero-title">Product Inventory</h2>
+        <p class="hero-subtitle">
+            Manage and search products stored in your live Python list inventory.
+        </p>
+    </div>
+
+    <div class="hero-actions">
+        <a href="{{ url_for('add_product_page') }}" class="btn btn-primary">
+            <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="10"></circle>
+                <path d="M8 12h8"></path>
+                <path d="M12 8v8"></path>
+            </svg>
+            <span>Add Product</span>
+        </a>
+    </div>
+</section>
+
+<section class="card panel">
+    <form method="GET" action="{{ url_for('inventory_page') }}" class="toolbar" id="inventoryFilterForm" role="search">
+        <div class="search-field">
+            <svg class="icon icon-sm search-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="11" cy="11" r="8"></circle>
+                <path d="m21 21-4.3-4.3"></path>
+            </svg>
+            <input
+                type="search"
+                name="q"
+                value="{{ search_query }}"
+                class="form-input search-input"
+                placeholder="Search by Product ID or Name..."
+                aria-label="Search by Product ID or Name"
+            >
+        </div>
+
+        <select name="status" class="form-select" id="statusFilter" aria-label="Filter by stock status">
+            <option value="" {% if status_filter == '' %}selected{% endif %}>All Statuses</option>
+            <option value="IN STOCK" {% if status_filter == 'IN STOCK' %}selected{% endif %}>In Stock</option>
+            <option value="LOW STOCK" {% if status_filter == 'LOW STOCK' %}selected{% endif %}>Low Stock</option>
+            <option value="OUT OF STOCK" {% if status_filter == 'OUT OF STOCK' %}selected{% endif %}>Out of Stock</option>
+        </select>
+
+        <div class="toolbar-actions">
+            <button type="submit" class="btn btn-secondary">Search</button>
+            {% if search_query or status_filter %}
+                <a href="{{ url_for('inventory_page') }}" class="btn btn-ghost">Clear</a>
+            {% endif %}
+        </div>
+    </form>
+
+    <div class="table-meta">
+        <span>
+            Showing <strong>{{ products|length }}</strong> of <strong>{{ total_inventory_count }}</strong> product(s)
+        </span>
+        {% if search_query %}
+            <span class="tag">Search: &ldquo;{{ search_query }}&rdquo;</span>
+        {% endif %}
+        {% if status_filter %}
+            <span class="tag">Status: {{ status_filter }}</span>
+        {% endif %}
+    </div>
+
+    {% if products %}
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Product ID</th>
+                        <th scope="col">Product Name</th>
+                        <th scope="col" class="text-right">Available Qty</th>
+                        <th scope="col" class="text-right">Price</th>
+                        <th scope="col">Stock Status</th>
+                        <th scope="col" class="text-right">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for product in products %}
+                        {% set status = get_stock_status(product[2]) %}
+                        {% set alert = get_stock_alert(product) %}
+                        <tr>
+                            <td>
+                                <span class="mono-id">{{ product[0] }}</span>
+                            </td>
+                            <td>
+                                <strong class="product-name">{{ product[1] }}</strong>
+                            </td>
+                            <td class="text-right tabular-nums">
+                                {{ product[2] }}
+                            </td>
+                            <td class="text-right tabular-nums">
+                                &#8377;{{ "%.2f"|format(product[3]) }}
+                            </td>
+                            <td>
+                                {% if status == 'IN STOCK' %}
+                                    <span class="pill pill-success">IN STOCK</span>
+                                {% elif status == 'LOW STOCK' %}
+                                    <span class="pill pill-warning">LOW STOCK</span>
+                                {% else %}
+                                    <span class="pill pill-danger">OUT OF STOCK</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-right">
+                                <div class="row-actions">
+                                    <a href="{{ url_for('update_stock_page', product_id=product[0]) }}" class="btn btn-sm btn-secondary">
+                                        Update
+                                    </a>
+                                    <button
+                                        type="button"
+                                        class="btn btn-sm btn-secondary js-view-product"
+                                        data-id="{{ product[0] }}"
+                                        data-name="{{ product[1] }}"
+                                        data-qty="{{ product[2] }}"
+                                        data-price="{{ '%.2f'|format(product[3]) }}"
+                                        data-value="{{ '%.2f'|format(product[2] * product[3]) }}"
+                                        data-status="{{ status }}"
+                                        data-alert="{{ alert }}"
+                                        data-update-url="{{ url_for('update_stock_page', product_id=product[0]) }}"
+                                    >
+                                        <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true">
+                                            <path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"></path>
+                                            <circle cx="12" cy="12" r="3"></circle>
+                                        </svg>
+                                        <span>Details</span>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% elif total_inventory_count == 0 %}
+        <div class="empty-state empty-state-lg">
+            <span class="empty-icon" aria-hidden="true">
+                <svg class="icon" viewBox="0 0 24 24">
+                    <path d="m7.5 4.27 9 5.15"></path>
+                    <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"></path>
+                    <path d="m3.3 7 8.7 5 8.7-5"></path>
+                    <path d="M12 22V12"></path>
+                </svg>
+            </span>
+            <h4>No products in inventory yet</h4>
+            <p>Add your first product to start monitoring stock quantities, values, and automatic alerts.</p>
+            <a href="{{ url_for('add_product_page') }}" class="btn btn-primary">
+                <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <path d="M8 12h8"></path>
+                    <path d="M12 8v8"></path>
+                </svg>
+                <span>Add Your First Product</span>
+            </a>
+        </div>
+    {% else %}
+        <div class="empty-state empty-state-lg">
+            <span class="empty-icon" aria-hidden="true">
+                <svg class="icon" viewBox="0 0 24 24">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <path d="m21 21-4.3-4.3"></path>
+                </svg>
+            </span>
+            <h4>No matching products found</h4>
+            <p>No products matched your current search query or stock status filter.</p>
+            <a href="{{ url_for('inventory_page') }}" class="btn btn-secondary">Clear Search &amp; Filters</a>
+        </div>
+    {% endif %}
+</section>
+
+<div class="modal-backdrop" id="productModal" hidden aria-hidden="true">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+        <div class="modal-header">
+            <div>
+                <span class="topbar-eyebrow">Product Details</span>
+                <h3 class="modal-title" id="modalTitle">Product</h3>
+            </div>
+            <button type="button" class="icon-btn" id="modalClose" aria-label="Close product details">
+                <svg class="icon" viewBox="0 0 24 24">
+                    <path d="M18 6 6 18"></path>
+                    <path d="m6 6 12 12"></path>
+                </svg>
+            </button>
+        </div>
+
+        <div class="modal-alert" id="modalAlert" hidden></div>
+
+        <dl class="detail-grid">
+            <div class="detail-item">
+                <dt>Product ID</dt>
+                <dd id="modalId" class="mono-id">—</dd>
+            </div>
+            <div class="detail-item">
+                <dt>Stock Status</dt>
+                <dd id="modalStatus">—</dd>
+            </div>
+            <div class="detail-item">
+                <dt>Available Quantity</dt>
+                <dd id="modalQty" class="tabular-nums">—</dd>
+            </div>
+            <div class="detail-item">
+                <dt>Unit Price</dt>
+                <dd id="modalPrice" class="tabular-nums">—</dd>
+            </div>
+            <div class="detail-item detail-span">
+                <dt>Total Stock Value</dt>
+                <dd id="modalValue" class="tabular-nums">—</dd>
+            </div>
+        </dl>
+
+        <div class="modal-footer">
+            <a href="{{ url_for('update_stock_page') }}" class="btn btn-primary" id="modalUpdateLink">Update Stock</a>
+            <button type="button" class="btn btn-secondary" id="modalDone">Close</button>
+        </div>
+    </div>
+</div>
+{% endblock %}

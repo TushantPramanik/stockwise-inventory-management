@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}{{ page_title }} · StockWise{% endblock %}</title>
+    <script>
+        (function () {
+            try {
+                var savedTheme = localStorage.getItem("stockwise-theme");
+                if (savedTheme === "dark" || savedTheme === "light") {
+                    document.documentElement.setAttribute("data-theme", savedTheme);
+                }
+            } catch (e) {
+                document.documentElement.setAttribute("data-theme", "light");
+            }
+        })();
+    </script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="app-shell">
+        <div class="sidebar-backdrop" id="sidebarBackdrop" aria-hidden="true"></div>
+
+        <aside class="sidebar" id="sidebar" aria-label="Main navigation">
+            <div class="sidebar-brand">
+                <a href="{{ url_for('dashboard') }}" class="brand-link">
+                    <span class="brand-mark" aria-hidden="true">
+                        <svg class="icon" viewBox="0 0 24 24">
+                            <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"></path>
+                            <path d="m3.3 7 8.7 5 8.7-5"></path>
+                            <path d="M12 22V12"></path>
+                        </svg>
+                    </span>
+                    <span class="brand-text">
+                        <strong>StockWise</strong>
+                        <small>Inventory Suite</small>
+                    </span>
+                </a>
+                <button type="button" class="icon-btn sidebar-close" id="sidebarClose" aria-label="Close navigation menu">
+                    <svg class="icon" viewBox="0 0 24 24">
+                        <path d="M18 6 6 18"></path>
+                        <path d="m6 6 12 12"></path>
+                    </svg>
+                </button>
+            </div>
+
+            <nav class="sidebar-nav">
+                <div class="nav-group">
+                    <span class="nav-group-label">Overview</span>
+                    <a href="{{ url_for('dashboard') }}" class="nav-item {% if active_page == 'dashboard' %}active{% endif %}" {% if active_page == 'dashboard' %}aria-current="page"{% endif %}>
+                        <svg class="icon" viewBox="0 0 24 24">
+                            <rect width="7" height="9" x="3" y="3" rx="1"></rect>
+                            <rect width="7" height="5" x="14" y="3" rx="1"></rect>
+                            <rect width="7" height="9" x="14" y="12" rx="1"></rect>
+                            <rect width="7" height="5" x="3" y="16" rx="1"></rect>
+                        </svg>
+                        <span class="nav-label">Dashboard</span>
+                    </a>
+                </div>
+
+                <div class="nav-group">
+                    <span class="nav-group-label">Inventory</span>
+
+                    <a href="{{ url_for('inventory_page') }}" class="nav-item {% if active_page == 'inventory' %}active{% endif %}" {% if active_page == 'inventory' %}aria-current="page"{% endif %}>
+                        <svg class="icon" viewBox="0 0 24 24">
+                            <path d="m7.5 4.27 9 5.15"></path>
+                            <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"></path>
+                            <path d="m3.3 7 8.7 5 8.7-5"></path>
+                            <path d="M12 22V12"></path>
+                        </svg>
+                        <span class="nav-label">Inventory</span>
+                    </a>
+
+                    <a href="{{ url_for('add_product_page') }}" class="nav-item {% if active_page == 'add_product' %}active{% endif %}" {% if active_page == 'add_product' %}aria-current="page"{% endif %}>
+                        <svg class="icon" viewBox="0 0 24 24">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <path d="M8 12h8"></path>
+                            <path d="M12 8v8"></path>
+                        </svg>
+                        <span class="nav-label">Add Product</span>
+                    </a>
+
+                    <a href="{{ url_for('update_stock_page') }}" class="nav-item {% if active_page == 'update_stock' %}active{% endif %}" {% if active_page == 'update_stock' %}aria-current="page"{% endif %}>
+                        <svg class="icon" viewBox="0 0 24 24">
+                            <path d="m16 3 4 4-4 4"></path>
+                            <path d="M20 7H4"></path>
+                            <path d="m8 21-4-4 4-4"></path>
+                            <path d="M4 17h16"></path>
+                        </svg>
+                        <span class="nav-label">Update Stock</span>
+                    </a>
+                </div>
+
+                <div class="nav-group">
+                    <span class="nav-group-label">Monitoring</span>
+
+                    <a href="{{ url_for('history_page') }}" class="nav-item {% if active_page == 'history' %}active{% endif %}" {% if active_page == 'history' %}aria-current="page"{% endif %}>
+                        <svg class="icon" viewBox="0 0 24 24">
+                            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+                            <path d="M3 3v5h5"></path>
+                            <path d="M12 7v5l4 2"></path>
+                        </svg>
+                        <span class="nav-label">Stock History</span>
+                    </a>
+
+                    <a href="{{ url_for('alerts_page') }}" class="nav-item {% if active_page == 'alerts' %}active{% endif %}" {% if active_page == 'alerts' %}aria-current="page"{% endif %} title="{{ sidebar_out_count }} out of stock, {{ sidebar_low_count }} low stock">
+                        <svg class="icon" viewBox="0 0 24 24">
+                            <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path>
+                            <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path>
+                        </svg>
+                        <span class="nav-label">Stock Alerts</span>
+                        {% if sidebar_alert_count > 0 %}
+                        <span class="nav-badge nav-badge-alert">{{ sidebar_alert_count }}</span>
+                        {% endif %}
+                    </a>
+                </div>
+
+                <div class="nav-group">
+                    <span class="nav-group-label">System</span>
+
+                    <div class="nav-item nav-item-upcoming" aria-disabled="true" title="Planned for a future phase">
+                        <svg class="icon" viewBox="0 0 24 24">
+                            <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"></path>
+                            <circle cx="12" cy="12" r="3"></circle>
+                        </svg>
+                        <span class="nav-label">Settings</span>
+                        <span class="nav-badge">Soon</span>
+                    </div>
+                </div>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="storage-note">
+                    <span class="status-dot" aria-hidden="true"></span>
+                    <div>
+                        <strong>In-Memory Mode</strong>
+                        <p>Lists &amp; Stack backend</p>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <div class="main-area">
+            <header class="topbar">
+                <div class="topbar-left">
+                    <button type="button" class="icon-btn menu-btn" id="menuToggle" aria-label="Open navigation menu" aria-expanded="false" aria-controls="sidebar">
+                        <svg class="icon" viewBox="0 0 24 24">
+                            <line x1="4" x2="20" y1="6" y2="6"></line>
+                            <line x1="4" x2="20" y1="12" y2="12"></line>
+                            <line x1="4" x2="20" y1="18" y2="18"></line>
+                        </svg>
+                    </button>
+                    <div class="topbar-heading">
+                        <span class="topbar-eyebrow">StockWise</span>
+                        <h1 class="topbar-title">{{ page_title }}</h1>
+                    </div>
+                </div>
+
+                <div class="topbar-right">
+                    <span class="limit-pill" title="Products with {{ low_stock_limit }} or fewer units trigger a low-stock alert">
+                        <svg class="icon icon-sm" viewBox="0 0 24 24">
+                            <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"></path>
+                            <path d="M12 9v4"></path>
+                            <path d="M12 17h.01"></path>
+                        </svg>
+                        <span>Low stock &le; {{ low_stock_limit }}</span>
+                    </span>
+
+                    <button type="button" class="theme-toggle" id="themeToggle" aria-label="Switch to dark mode" title="Toggle light/dark theme">
+                        <svg class="icon icon-moon" viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+                        </svg>
+                        <svg class="icon icon-sun" viewBox="0 0 24 24" aria-hidden="true">
+                            <circle cx="12" cy="12" r="4"></circle>
+                            <path d="M12 2v2"></path>
+                            <path d="M12 20v2"></path>
+                            <path d="m4.93 4.93 1.41 1.41"></path>
+                            <path d="m17.66 17.66 1.41 1.41"></path>
+                            <path d="M2 12h2"></path>
+                            <path d="M20 12h2"></path>
+                            <path d="m6.34 17.66-1.41 1.41"></path>
+                            <path d="m19.07 4.93-1.41 1.41"></path>
+                        </svg>
+                        <span class="theme-toggle-label" id="themeLabel">Dark</span>
+                    </button>
+                </div>
+            </header>
+
+            <main class="content">
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        <div class="flash-stack" role="status" aria-live="polite">
+                            {% for category, message in messages %}
+                                <div class="flash-item flash-{{ category }}">
+                                    <span>{{ message }}</span>
+                                    <button type="button" class="flash-dismiss" aria-label="Dismiss message">
+                                        <svg class="icon icon-sm" viewBox="0 0 24 24">
+                                            <path d="M18 6 6 18"></path>
+                                            <path d="m6 6 12 12"></path>
+                                        </svg>
+                                    </button>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                {% endwith %}
+
+                {% block content %}{% endblock %}
+            </main>
+
+            <footer class="app-footer">
+                <span>StockWise &middot; Inventory Management System</span>
+                <span>Lists &amp; Stack &middot; Flask Web UI</span>
+            </footer>
+        </div>
+    </div>
+
+    {% if undo_target %}
+        <div class="modal-backdrop" id="undoModal" hidden aria-hidden="true">
+            <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="undoModalTitle">
+                <div class="modal-header">
+                    <div>
+                        <span class="topbar-eyebrow">Confirm LIFO Undo</span>
+                        <h3 class="modal-title" id="undoModalTitle">Undo Last Stock Update?</h3>
+                    </div>
+                    <button type="button" class="icon-btn" id="undoModalClose" aria-label="Close confirmation dialog">
+                        <svg class="icon" viewBox="0 0 24 24">
+                            <path d="M18 6 6 18"></path>
+                            <path d="m6 6 12 12"></path>
+                        </svg>
+                    </button>
+                </div>
+
+                <p class="modal-copy">
+                    This will call <code>history.pop()</code> and reverse the most recent stock update:
+                </p>
+
+                <dl class="detail-grid">
+                    <div class="detail-item">
+                        <dt>Product ID</dt>
+                        <dd class="mono-id">{{ undo_target[0] }}</dd>
+                    </div>
+                    <div class="detail-item">
+                        <dt>Operation</dt>
+                        <dd>
+                            {% if undo_target[2] == 'ADD' %}
+                                <span class="pill pill-success">ADD</span>
+                            {% else %}
+                                <span class="pill pill-warning">REMOVE</span>
+                            {% endif %}
+                        </dd>
+                    </div>
+                    <div class="detail-item detail-span">
+                        <dt>Product Name</dt>
+                        <dd>{{ undo_target[1] }}</dd>
+                    </div>
+                    <div class="detail-item detail-span">
+                        <dt>Effect on Stock</dt>
+                        <dd class="tabular-nums">
+                            {% if undo_target[2] == 'ADD' %}
+                                Decrease stock by <strong>{{ undo_target[3] }}</strong> unit(s)
+                            {% else %}
+                                Increase stock by <strong>{{ undo_target[3] }}</strong> unit(s)
+                            {% endif %}
+                        </dd>
+                    </div>
+                </dl>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" id="undoModalCancel">Cancel</button>
+                    <form method="POST" action="{{ url_for('undo_stock_update_route') }}" id="undoConfirmForm">
+                        <input type="hidden" name="next_page" value="{{ undo_next_page }}">
+                        <button type="submit" class="btn btn-danger" id="undoConfirmSubmit">
+                            <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M3 7v6h6"></path>
+                                <path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"></path>
+                            </svg>
+                            <span>Confirm Undo</span>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    {% endif %}
+
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
