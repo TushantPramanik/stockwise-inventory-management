@@ -173,6 +173,11 @@ def view_alerts():
 
 # Main Menu
 def main():
+    db_ok, db_error = stockwise.initialize_database()
+    if not db_ok:
+        print("Error:", db_error)
+        return
+
     while True:
         print("\n=================================")
         print("   INVENTORY MANAGEMENT SYSTEM")

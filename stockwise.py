@@ -1,5 +1,7 @@
-# StockWise - Shared Inventory Logic
-# Uses only Python Lists, Stack (append/pop), functions, loops, and conditionals.
+# StockWise - Shared Inventory Logic (Hybrid: Lists & Stack + SQLite Sync)
+# Core data structures remain Python Lists and a Stack using append() and pop().
+
+import database
 
 LOW_STOCK_LIMIT = 5
 
@@ -8,6 +10,47 @@ inventory = []
 
 # Stock update history stack (LIFO): each item is [product_id, quantity, operation]
 history = []
+
+# Prevents duplicate loading if initialization is called more than once
+_initialized = False
+
+
+def load_from_database():
+    ok_products, loaded_products, product_error = database.fetch_all_products()
+    if not ok_products:
+        return False, product_error
+
+    ok_history, loaded_history, history_error = database.fetch_all_history()
+    if not ok_history:
+        return False, history_error
+
+    inventory.clear()
+    for product in loaded_products:
+        inventory.append(product)
+
+    history.clear()
+    for entry in loaded_history:
+        history.append(entry)
+
+    return True, ""
+
+
+def initialize_database(force=False):
+    global _initialized
+
+    if _initialized and not force:
+        return True, ""
+
+    ok_init, init_error = database.init_db()
+    if not ok_init:
+        return False, init_error
+
+    ok_load, load_error = load_from_database()
+    if not ok_load:
+        return False, load_error
+
+    _initialized = True
+    return True, ""
 
 
 def get_stock_status(quantity):
@@ -82,8 +125,15 @@ def add_product(product_id, product_name, quantity, price):
     if isinstance(price, bool) or not isinstance(price, (int, float)) or price <= 0:
         return False, "Price must be a number greater than 0!"
 
+    clean_price = float(price)
+
+    if _initialized:
+        db_ok, db_error = database.insert_product(clean_id, clean_name, quantity, clean_price)
+        if not db_ok:
+            return False, db_error
+
     # Store product as a list
-    product = [clean_id, clean_name, quantity, float(price)]
+    product = [clean_id, clean_name, quantity, clean_price]
     inventory.append(product)
 
     return True, "Product Added Successfully!"
@@ -102,20 +152,29 @@ def update_stock(product_id, operation, quantity):
         return False, "Enter a valid positive whole number quantity!", product
 
     if clean_operation == "ADD":
-        product[2] = product[2] + quantity
-        history.append([product[0], quantity, "ADD"])
-        return True, "Stock Added Successfully!", product
+        new_quantity = product[2] + quantity
+        success_message = "Stock Added Successfully!"
 
     elif clean_operation == "REMOVE":
         if quantity > product[2]:
             return False, "Insufficient Stock!", product
 
-        product[2] = product[2] - quantity
-        history.append([product[0], quantity, "REMOVE"])
-        return True, "Stock Removed Successfully!", product
+        new_quantity = product[2] - quantity
+        success_message = "Stock Removed Successfully!"
 
     else:
         return False, "Invalid Choice!", product
+
+    if _initialized:
+        db_ok, db_error = database.record_stock_update(
+            product[0], clean_operation, quantity, new_quantity
+        )
+        if not db_ok:
+            return False, db_error, product
+
+    product[2] = new_quantity
+    history.append([product[0], quantity, clean_operation])
+    return True, success_message, product
 
 
 def get_inventory():
@@ -142,15 +201,24 @@ def undo_last_stock_update():
         if product[2] - quantity < 0:
             history.append(last_update)
             return False, "Cannot undo: stock would become negative!", product
-        product[2] = product[2] - quantity
+        new_quantity = product[2] - quantity
 
     elif operation == "REMOVE":
-        product[2] = product[2] + quantity
+        new_quantity = product[2] + quantity
 
     else:
         history.append(last_update)
         return False, "Unknown stock operation in history!", product
 
+    if _initialized:
+        db_ok, db_error = database.undo_last_stock_record(
+            product[0], new_quantity, quantity, operation
+        )
+        if not db_ok:
+            history.append(last_update)
+            return False, db_error, product
+
+    product[2] = new_quantity
     return True, "Last Stock Update Reversed!", product
 
 

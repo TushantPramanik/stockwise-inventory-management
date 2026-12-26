@@ -9,6 +9,10 @@ import stockwise
 app = Flask(__name__)
 app.secret_key = os.environ.get("STOCKWISE_SECRET_KEY", "stockwise-dev-secret-key")
 
+db_ready, db_init_error = stockwise.initialize_database()
+if not db_ready:
+    raise RuntimeError(db_init_error)
+
 
 def build_history_rows(entries):
     rows = []
