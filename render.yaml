@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: stockwise-inventory-management
+    runtime: python
+    # Persistent Disks require a paid Render instance plan (e.g. Starter).
+    plan: starter
+    buildCommand: pip install -r requirements.txt
+    # Single Gunicorn worker preserves consistency of the in-memory List and Stack with SQLite.
+    startCommand: gunicorn app:app --bind 0.0.0.0:$PORT --workers 1
+    healthCheckPath: /health
+    envVars:
+      - key: FLASK_ENV
+        value: production
+      - key: FLASK_DEBUG
+        value: "0"
+      - key: STOCKWISE_SECRET_KEY
+        generateValue: true
+      - key: STOCKWISE_DB_PATH
+        value: /var/data/stockwise.db
+    disk:
+      name: stockwise-data
+      mountPath: /var/data
+      sizeGB: 1

@@ -8,11 +8,16 @@ __pycache__/
 venv/
 env/
 
-# Environment variables
+# Environment variables (keep safe example template)
 .env
+.env.*
+!.env.example
 
-# SQLite database (for a future phase)
+# SQLite database and journal files
 *.db
+*.db-journal
+*.db-wal
+*.db-shm
 *.sqlite3
 
 # OS files

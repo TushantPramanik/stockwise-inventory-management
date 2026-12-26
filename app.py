@@ -6,8 +6,26 @@ from flask import Flask, flash, redirect, render_template, request, url_for
 
 import stockwise
 
+IS_PRODUCTION = (
+    os.environ.get("FLASK_ENV", "").strip().lower() == "production"
+    or os.environ.get("RENDER", "").strip().lower() == "true"
+)
+
+secret_key = (
+    os.environ.get("STOCKWISE_SECRET_KEY", "").strip()
+    or os.environ.get("SECRET_KEY", "").strip()
+)
+if IS_PRODUCTION and not secret_key:
+    raise RuntimeError(
+        "STOCKWISE_SECRET_KEY environment variable must be set in production."
+    )
+
 app = Flask(__name__)
-app.secret_key = os.environ.get("STOCKWISE_SECRET_KEY", "stockwise-dev-secret-key")
+app.secret_key = secret_key or "stockwise-dev-secret-key"
+app.config["SESSION_COOKIE_HTTPONLY"] = True
+app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+app.config["SESSION_COOKIE_SECURE"] = IS_PRODUCTION
+app.config["MAX_CONTENT_LENGTH"] = 1 * 1024 * 1024
 
 db_ready, db_init_error = stockwise.initialize_database()
 if not db_ready:
@@ -384,6 +402,11 @@ def undo_stock_update_route():
     return redirect(url_for(target_endpoint))
 
 
+@app.route("/health", methods=["GET"])
+def health_check():
+    return "OK", 200
+
+
 @app.errorhandler(404)
 def page_not_found(error):
     return (
@@ -396,5 +419,21 @@ def page_not_found(error):
     )
 
 
+@app.errorhandler(500)
+def internal_server_error(error):
+    return (
+        render_template(
+            "500.html",
+            active_page="",
+            page_title="Server Error",
+        ),
+        500,
+    )
+
+
 if __name__ == "__main__":
-    app.run(host="127.0.0.1", port=5000, debug=True)
+    host = os.environ.get("HOST", "127.0.0.1")
+    port = int(os.environ.get("PORT", "5000"))
+    debug_default = "0" if IS_PRODUCTION else "1"
+    debug_mode = os.environ.get("FLASK_DEBUG", debug_default).strip() == "1"
+    app.run(host=host, port=port, debug=debug_mode)

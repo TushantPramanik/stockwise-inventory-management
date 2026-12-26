@@ -4,10 +4,19 @@
 import os
 import sqlite3
 
-DB_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "stockwise.db")
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DEFAULT_DB_PATH = os.path.join(BASE_DIR, "stockwise.db")
+DB_PATH = os.environ.get("STOCKWISE_DB_PATH", "").strip() or DEFAULT_DB_PATH
+
+
+def ensure_db_directory():
+    db_dir = os.path.dirname(os.path.abspath(DB_PATH))
+    if db_dir != "":
+        os.makedirs(db_dir, exist_ok=True)
 
 
 def get_connection():
+    ensure_db_directory()
     conn = sqlite3.connect(DB_PATH, timeout=10)
     conn.execute("PRAGMA foreign_keys = ON")
     return conn
@@ -40,8 +49,8 @@ def init_db():
         )
         conn.commit()
         return True, ""
-    except sqlite3.Error:
-        return False, "Database initialization failed. Please try again."
+    except (OSError, sqlite3.Error):
+        return False, "Database initialization failed. Please check server storage settings."
     finally:
         if conn is not None:
             conn.close()
@@ -59,7 +68,7 @@ def fetch_all_products():
         for row in rows:
             products.append([row[0], row[1], int(row[2]), float(row[3])])
         return True, products, ""
-    except sqlite3.Error:
+    except (OSError, sqlite3.Error):
         return False, [], "Could not load products from the database."
     finally:
         if conn is not None:
@@ -78,7 +87,7 @@ def fetch_all_history():
         for row in rows:
             entries.append([row[0], int(row[1]), row[2]])
         return True, entries, ""
-    except sqlite3.Error:
+    except (OSError, sqlite3.Error):
         return False, [], "Could not load stock history from the database."
     finally:
         if conn is not None:
@@ -99,7 +108,7 @@ def insert_product(product_id, product_name, quantity, price):
         if conn is not None:
             conn.rollback()
         return False, "Product ID already exists!"
-    except sqlite3.Error:
+    except (OSError, sqlite3.Error):
         if conn is not None:
             conn.rollback()
         return False, "Unable to save product to the database."
@@ -126,7 +135,7 @@ def record_stock_update(product_id, operation, quantity_change, new_quantity):
         )
         conn.commit()
         return True, ""
-    except sqlite3.Error:
+    except (OSError, sqlite3.Error):
         if conn is not None:
             conn.rollback()
         return False, "Unable to save stock update to the database."
@@ -180,7 +189,7 @@ def undo_last_stock_record(product_id, new_quantity, expected_quantity, expected
         )
         conn.commit()
         return True, ""
-    except sqlite3.Error:
+    except (OSError, sqlite3.Error):
         if conn is not None:
             conn.rollback()
         return False, "Unable to undo stock update in the database."
