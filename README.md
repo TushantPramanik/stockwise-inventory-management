@@ -79,10 +79,10 @@ This project is also a learning experience to improve problem-solving skills, lo
 
 ## Authors
 
-**Tushant Pramanik**
-**Ayan Saha**
-**Chandan Das**
-**Arpan Panda**
+- **Tushant Pramanik**
+- **Ayan Saha**
+- **Chandan Das**
+- **Arpan Panda**
 
 ---
 
